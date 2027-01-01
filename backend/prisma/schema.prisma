@@ -1,0 +1,77 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String            @id @default(uuid())
+  name         String
+  email        String            @unique
+  passwordHash String
+  timezone     String            @default("UTC")
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  workouts   Workout[]
+  weeklyPlan WeeklyPlanEntry[]
+  reminder   Reminder?
+}
+
+model Workout {
+  id          String   @id @default(uuid())
+  userId      String
+  name        String
+  workoutType String
+  workoutDate DateTime
+  notes       String?
+  isCompleted Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exercises WorkoutExercise[]
+
+  @@index([userId, workoutDate])
+}
+
+model WorkoutExercise {
+  id           String   @id @default(uuid())
+  workoutId    String
+  exerciseName String
+  sets         Int
+  reps         Int
+  weight       Decimal  @db.Decimal(10, 2)
+  notes        String?
+
+  workout Workout @relation(fields: [workoutId], references: [id], onDelete: Cascade)
+
+  @@index([workoutId])
+  @@index([exerciseName])
+}
+
+model WeeklyPlanEntry {
+  id          String   @id @default(uuid())
+  userId      String
+  dayOfWeek   Int
+  workoutName String
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, dayOfWeek])
+  @@index([userId])
+}
+
+model Reminder {
+  id           String   @id @default(uuid())
+  userId       String   @unique
+  isEnabled    Boolean  @default(false)
+  reminderTime String
+  reminderDays String
+  createdAt    DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
